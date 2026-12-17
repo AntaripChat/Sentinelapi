@@ -1,0 +1,21 @@
+{
+  "name": "fastify-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "traffic": "tsx src/traffic.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@sentinelapi/node": "workspace:*",
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@sentinelapi/config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

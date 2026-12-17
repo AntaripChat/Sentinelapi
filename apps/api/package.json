@@ -1,0 +1,41 @@
+{
+  "name": "@sentinelapi/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "dev:api": "tsx watch --conditions=source src/server-api.ts",
+    "dev:ingest": "tsx watch --conditions=source src/server-ingest.ts",
+    "dev:worker": "tsx watch --conditions=source src/worker.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/swagger": "^9.10.0",
+    "@sentinelapi/database": "workspace:*",
+    "@sentinelapi/shared": "workspace:*",
+    "bullmq": "^6.7.15",
+    "fastify": "^5.12.10",
+    "fastify-plugin": "^6.0.1",
+    "fastify-type-provider-zod": "^7.0.0",
+    "ioredis": "^6.2.0",
+    "jose": "^6.3.1",
+    "nodemailer": "^10.6.7",
+    "openapi-types": "^12.1.3",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@sentinelapi/config": "workspace:*",
+    "@testcontainers/postgresql": "catalog:",
+    "@testcontainers/redis": "catalog:",
+    "@types/node": "catalog:",
+    "@types/nodemailer": "^8.0.2",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

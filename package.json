@@ -1,0 +1,35 @@
+{
+  "name": "sentinelapi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "scripts": {
+    "up": "node scripts/local-up.mjs",
+    "dev": "node scripts/dev.mjs",
+    "generate": "pnpm --filter @sentinelapi/database generate",
+    "build": "pnpm -r build",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:integration": "pnpm -r test:integration",
+    "db:migrate": "pnpm --filter @sentinelapi/database migrate:dev",
+    "smoke": "node scripts/smoke.mjs",
+    "demo": "pnpm --filter @sentinelapi/node build && pnpm --filter fastify-demo start",
+    "demo:traffic": "pnpm --filter fastify-demo traffic"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.5.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

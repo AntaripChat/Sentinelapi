@@ -1,0 +1,31 @@
+packages:
+  - apps/*
+  - packages/*
+  - examples/*
+
+# One version of these everywhere.
+catalog:
+  '@types/node': ^24.0.0
+  '@types/pg': ^8.23.1
+  '@testcontainers/postgresql': ^12.2.3
+  '@testcontainers/redis': ^12.2.3
+  pg: ^8.23.1
+  tsx: ^4.23.16
+  # typescript-eslint supports TypeScript below 6.1 only.
+  typescript: ~6.0.3
+  vitest: ^5.1.2
+  zod: ^4.6.7
+
+overrides:
+  # GHSA-7589-6fvf-x4pw. Remove once @prisma/config depends on a patched version.
+  effect: ^3.22.1
+
+# Only these packages may run code at install time.
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+  cpu-features: false
+  msgpackr-extract: false
+  protobufjs: false
+  ssh2: false

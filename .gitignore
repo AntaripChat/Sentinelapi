@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+packages/database/src/generated/
+coverage/
+*.log
+.DS_Store
+
+# Secrets: only the example file is ever committed.
+.env
+.env.*
+!.env.example

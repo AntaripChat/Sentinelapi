@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --canvas: #f7f8f7;
+  --surface: #ffffff;
+  --line: #d8dedb;
+  --ink: #14201b;
+  --muted: #53625b;
+  --accent: #0b6b4f;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+  /* Chart colours were checked for colour blindness in this order, per theme. */
+  --chart-1: #257de0;
+  --chart-2: #00b894;
+  --chart-3: #f2a600;
+  --chart-4: #ee7fac;
+  --chart-line-2: #f47230;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0e1412;
+  --surface: #151d1a;
+  --line: #2a3631;
+  --ink: #e6ece9;
+  --muted: #9aaaa3;
+  --accent: #5cc8a1;
+  --on-accent: #06211a;
+  --danger: #f2b8b5;
+  --chart-1: #338ced;
+  --chart-2: #00a888;
+  --chart-3: #d28e05;
+  --chart-4: #e24d8b;
+  --chart-line-2: #e76624;
+}
+
+@theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-line-2: var(--chart-line-2);
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #dc3c3d;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
