@@ -288,6 +288,33 @@ export function createSystemDatabase(options: DatabaseOptions) {
       }));
     },
 
+    /** Environments with something to scan this week, whose daily scan is on. */
+    async listEnvironmentsToScan(now: Date): Promise<(EnvironmentRef & { safeChecks: boolean })[]> {
+      const since = new Date(now.getTime() - 7 * DAY_MS);
+      const rows = await client.environment.findMany({
+        where: {
+          scanSchedule: 'daily',
+          project: { deletedAt: null, organization: { deletedAt: null } },
+          OR: [
+            { postureSnapshots: { some: { lastSeenAt: { gte: since } } } },
+            { apiSpecs: { some: {} } },
+          ],
+        },
+        select: {
+          id: true,
+          organizationId: true,
+          monitoredTarget: { select: { verifiedAt: true, safeChecksEnabled: true } },
+        },
+      });
+      return rows.map((row) => ({
+        environmentId: row.id,
+        organizationId: row.organizationId,
+        safeChecks: Boolean(
+          row.monitoredTarget?.verifiedAt && row.monitoredTarget.safeChecksEnabled,
+        ),
+      }));
+    },
+
     /** Proof of control is repeated every week. */
     async listTargetsToVerifyAgain(now: Date): Promise<EnvironmentRef[]> {
       return client.monitoredTarget.findMany({

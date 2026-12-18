@@ -11,8 +11,22 @@ export const ALERT_CATEGORIES = ['HEALTH', 'SECURITY', 'THREAT', 'ABUSE'] as con
 export const alertCategorySchema = z.enum(ALERT_CATEGORIES);
 export type AlertCategory = z.infer<typeof alertCategorySchema>;
 
-/** Rule types that exist so far. Security, threat and abuse rules arrive in M5 and M6. */
-export const RULE_TYPES = ['DOWNTIME', 'ERROR_RATE', 'LATENCY_P95', 'VOLUME_CHANGE'] as const;
+/** Rule types that exist so far. Threat and abuse rules arrive in M6. */
+export const RULE_TYPES = [
+  'DOWNTIME',
+  'ERROR_RATE',
+  'LATENCY_P95',
+  'VOLUME_CHANGE',
+  'CRITICAL_FINDING',
+] as const;
+
+export const RULE_CATEGORY: Record<RuleType, AlertCategory> = {
+  DOWNTIME: 'HEALTH',
+  ERROR_RATE: 'HEALTH',
+  LATENCY_P95: 'HEALTH',
+  VOLUME_CHANGE: 'HEALTH',
+  CRITICAL_FINDING: 'SECURITY',
+};
 export const ruleTypeSchema = z.enum(RULE_TYPES);
 export type RuleType = z.infer<typeof ruleTypeSchema>;
 
@@ -29,6 +43,8 @@ export const RULE_LIMITS: Record<
   LATENCY_P95: { min: 1, max: 60_000, windows: [300, 600, 900, 1800, 3600] },
   /** Share of the usual traffic, 0.3 = less than 30% of normal. */
   VOLUME_CHANGE: { min: 0.01, max: 0.95, windows: [3600] },
+  /** Open critical findings. */
+  CRITICAL_FINDING: { min: 1, max: 1, windows: [300] },
 };
 
 const ruleFields = {

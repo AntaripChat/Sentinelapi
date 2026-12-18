@@ -305,7 +305,9 @@ describe('overload and abuse', () => {
 
   it('tells SDKs to wait when the queue is full', async () => {
     await worker.pause();
-    const full = await startIngest({ INGEST_MAX_QUEUE_DEPTH: '1' });
+    // A Redis database of its own, which no worker of any test empties.
+    const queue = `${inject('services').redis}/7`;
+    const full = await startIngest({ INGEST_MAX_QUEUE_DEPTH: '1', REDIS_QUEUE_URL: queue });
     try {
       expect((await send(batch([]), {}, full)).statusCode).toBe(202);
       await new Promise((resolve) => setTimeout(resolve, 600));

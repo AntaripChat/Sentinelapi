@@ -3,10 +3,12 @@ import {
   ingestBatchSchema,
   ingestedEventSchema,
   ingestResponseSchema,
+  postureBatchSchema,
   type IngestedEvent,
 } from '@sentinelapi/shared';
 import type { FastifyInstance } from 'fastify';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import { AppError } from '../../platform/errors.js';
 import type { RateLimiter } from '../../platform/rate-limit.js';
 import { requireIngestionKey } from '../../platform/route-access.js';
@@ -16,6 +18,8 @@ const BODY_LIMIT_BYTES = 512 * 1024;
 const MAX_AGE_MS = 24 * 3_600_000;
 const MAX_FUTURE_MS = 5 * 60_000;
 const KEY_LIMIT = { scope: 'ingest:key', max: 600, windowSeconds: 60 };
+/** The SDK sends a report only when something changes, so this is generous. */
+const POSTURE_LIMIT = { scope: 'posture:key', max: 60, windowSeconds: 3600 };
 
 interface Options {
   queue: IngestQueue;
@@ -104,6 +108,30 @@ export const ingestionRoutes: FastifyPluginCallbackZod<Options> = (app, options,
         rejected: events.length - accepted.length,
         ...(firstError !== undefined && { firstError }),
       });
+    },
+  );
+  app.post(
+    '/ingestion/posture',
+    {
+      config: { access: 'api_key' },
+      bodyLimit: BODY_LIMIT_BYTES,
+      schema: { body: postureBatchSchema, response: { 202: z.object({ accepted: z.boolean() }) } },
+    },
+    async (request, reply) => {
+      const key = requireIngestionKey(request);
+      await limiter.consume(POSTURE_LIMIT, key.id);
+      if (request.body.environment !== key.environmentType) {
+        throw new AppError(409, 'ENVIRONMENT_MISMATCH', 'This key belongs to another environment');
+      }
+      if (key.monitoringEnabled) {
+        await queue.addPosture({
+          organizationId: key.organizationId,
+          environmentId: key.environmentId,
+          receivedAt: now().toISOString(),
+          posture: request.body.posture,
+        });
+      }
+      return reply.code(202).send({ accepted: key.monitoringEnabled });
     },
   );
   done();

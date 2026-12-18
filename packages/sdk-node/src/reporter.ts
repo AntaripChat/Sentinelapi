@@ -45,6 +45,32 @@ export class Reporter {
     this.#onError = onError;
   }
 
+  /** Sends a configuration report. Failures only count; the next check sends it again. */
+  async sendPosture(posture: object): Promise<boolean> {
+    try {
+      const response = await fetch(this.#settings.postureUrl, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${this.#settings.apiKey}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          environment: this.#settings.environment,
+          sdk: { name: '@sentinelapi/node', version: VERSION },
+          posture,
+        }),
+        redirect: 'error',
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      await response.text().catch(() => '');
+      if (!response.ok) this.#onError(new Error(`the server refused a report: ${response.status}`));
+      return response.ok;
+    } catch (error) {
+      this.#onError(toError(error));
+      return false;
+    }
+  }
+
   start(): void {
     this.#timer = setInterval(() => this.#flush(), this.#settings.flushIntervalMs);
     // Must not keep a process alive that has nothing else to do.

@@ -46,7 +46,7 @@ modules/<name>/
 | `ingest` | Save a batch, update minute metrics | Each batch | 5 |
 | `detect` | Evaluate alert rules | Every minute | 1, the next run covers it |
 | `uptime` | Check verified targets | Every 1, 2, 5 or 10 minutes per target | 0, a failure *is* the result |
-| `scan` | Run a security scan | User, schedule, new evidence | 2 |
+| `scan` | Run a security scan | User, daily schedule, OpenAPI upload, changed configuration report | 2 |
 | `email` | Send one account or invitation email | Auth, organizations | 6 |
 | `notify` | Deliver one notification | Outbox | 6, over about an hour |
 | `ai` | One analysis | User | 2 |
@@ -158,9 +158,13 @@ Rules are pure functions: `(evidence) => findings[]`. No database, no network, n
 
 **Wording is careful.** SEC-004 says "no rate limiting was observed", because a limiter may sit in a gateway we cannot see. Such findings ask the user to confirm.
 
-**What a safe check may send.** At most 5 requests per scan, to the verified host only: GET on the health path, GET on a random path that should return 404, an OPTIONS request with a test origin, one plain HTTP request, and GET on a common docs path. No payloads, no credentials, no login attempts, no write methods, no redirects followed.
+**What a safe check may send.** At most 5 requests per scan, to the verified host only: GET on the health path, GET on a random path that should return 404, an OPTIONS request with a test origin, one plain HTTP request (only when the host uses HTTPS), and GET on `/docs`. No payloads, no credentials, no login attempts, no write methods, no redirects followed. Each host can turn safe checks off in the project settings.
 
-**Finding life cycle.** `OPEN` → `ACKNOWLEDGED` → `FIXED`. A user can also choose `ACCEPTED_RISK` or `FALSE_POSITIVE`, with a note. A fixed finding that returns is reopened, not duplicated.
+**Where evidence comes from.** The plugin sends a configuration report 30 seconds after start and whenever something a rule looks at changes, at least once a day: the route table with the presence of body and query schemas, whether a route ever answered a request without credentials, the names of security plugins, counts of security headers, CORS and cookie *flags*. Never values, names of cookies or origins. A changed report starts a scan, at most every 10 minutes. Scans also run daily at 04:00 UTC, after an OpenAPI upload, and by hand.
+
+**Declared public.** A write operation marked `security: []` in the OpenAPI document is reported as Informational: a login has to be public, and the declaration shows that someone decided so.
+
+**Finding life cycle.** `OPEN` → `ACKNOWLEDGED` → `FIXED`. A user can also choose `ACCEPTED_RISK` or `FALSE_POSITIVE`, with a required reason. A fixed finding that returns is reopened, not duplicated. A finding becomes `FIXED` only when its rule ran and did not find it again, so a missing OpenAPI document or report never closes anything.
 
 **Score, version 1**
 
@@ -184,7 +188,7 @@ The score is always shown with coverage ("11 of 14 checks ran"). An environment 
 | `ERROR_RATE` | Health | Over 5% for 5 min | Environment | On |
 | `LATENCY_P95` | Health | Over 1,000 ms for 5 min | Environment | On |
 | `VOLUME_CHANGE` | Health | The last full hour had less than 0.3 times the average of that hour over the last 7 days | Environment | Off |
-| `CRITICAL_FINDING` | Security | A new Critical finding | Environment | On from M5 |
+| `CRITICAL_FINDING` | Security | Any open Critical finding; the alert lists them and closes when none is left | Environment | On from M5 |
 | `HIGH_VOLUME` | Threat | Over 3 times the same hour's average over the last 7 days | Environment | On from M6 |
 | `AUTH_FAILURES` | Threat | Over 20 responses with 401 or 403 in 5 min | Client, or environment if tracking is off | On from M6 |
 | `CLIENT_ERROR_SPIKE` | Threat | 4xx over 40% for 5 min | Environment | On from M6 |

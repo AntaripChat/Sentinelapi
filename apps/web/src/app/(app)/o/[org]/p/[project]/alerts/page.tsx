@@ -40,6 +40,7 @@ function describe(rule: AlertRule): string {
   const { unit, factor } = RULE_TEXT[rule.type];
   const value = `${Number((rule.threshold * factor).toFixed(2))} ${unit}`.replace(' %', '%');
   if (rule.type === 'DOWNTIME') return `${value} failed in a row`;
+  if (rule.type === 'CRITICAL_FINDING') return 'While any critical finding is open';
   if (rule.type === 'VOLUME_CHANGE') return `Less than ${value} of normal in an hour`;
   return `Over ${value} for ${rule.windowSeconds / 60} minutes`;
 }
@@ -115,7 +116,7 @@ function RuleForm({ rule, onDone }: { rule: AlertRule | null; onDone: () => void
           <>
             {!rule && (
               <SelectField label="Watch for" {...register('type')}>
-                {RULE_TYPES.map((value) => (
+                {RULE_TYPES.filter((value) => value !== 'CRITICAL_FINDING').map((value) => (
                   <option key={value} value={value}>
                     {RULE_TEXT[value].label}
                   </option>
@@ -123,12 +124,14 @@ function RuleForm({ rule, onDone }: { rule: AlertRule | null; onDone: () => void
               </SelectField>
             )}
             <TextField label="Name" error={errors.name?.message} {...register('name')} />
-            <TextField
-              label={RULE_TEXT[chosen].threshold}
-              inputMode="decimal"
-              error={errors.threshold?.message}
-              {...register('threshold')}
-            />
+            {chosen !== 'CRITICAL_FINDING' && (
+              <TextField
+                label={RULE_TEXT[chosen].threshold}
+                inputMode="decimal"
+                error={errors.threshold?.message}
+                {...register('threshold')}
+              />
+            )}
             {windows.length > 1 && (
               <SelectField label="Measured over" {...register('windowSeconds')}>
                 {windows.map((seconds) => (

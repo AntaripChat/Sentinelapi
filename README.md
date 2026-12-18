@@ -4,7 +4,7 @@
 
 A multi-tenant platform for API monitoring and security. Developers add a small SDK to their Node.js API, then see traffic, latency and errors, get alerts, and find configuration weaknesses with clear steps to fix them.
 
-> **Status: alpha (M4).** Monitoring works: accounts and teams, a Fastify plugin, live dashboards, uptime checks and email alerts. Security findings come next, in M5. Not ready for production.
+> **Status: alpha (M5).** Monitoring and security checks work: accounts and teams, a Fastify plugin, live dashboards, uptime checks, email alerts, and 14 security rules with a score. Threat detection comes next, in M6. Not ready for production.
 
 ## Run it
 
@@ -34,7 +34,7 @@ and in a second terminal:
 pnpm demo:traffic
 ```
 
-The dashboard shows the first requests within a minute. Add `FAILURE_RATE=0.9` to the first command to trigger an alert.
+The dashboard shows the first requests within a minute. Add `FAILURE_RATE=0.9` to the first command to trigger an alert. The demo has security weaknesses on purpose; after about a minute the Security page lists them. Start it with `SAFE=1` to see them fixed, and upload `examples/fastify-demo/openapi.yaml` or `openapi-fixed.yaml` for the checks that need a document.
 
 ## Monitor your own API
 

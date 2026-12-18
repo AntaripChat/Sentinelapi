@@ -150,7 +150,7 @@ A wrong email and a wrong password give the same 401, after the same amount of w
 | Method and path | Access | Purpose |
 | --- | --- | --- |
 | `POST /ingestion/events` | API key | Up to 500 events, 512 KB unpacked |
-| `POST /ingestion/posture` | API key | Configuration facts (M5) |
+| `POST /ingestion/posture` | API key | Configuration report of the plugin, 60 per hour per key (M5) |
 
 ```json
 // POST /ingestion/events
@@ -232,15 +232,15 @@ A wrong email and a wrong password give the same 401, after the same amount of w
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
-| `GET /projects/:id/security-scans` | `project:read` | |
+| `GET /projects/:id/security-scans` | `project:read` | Latest 20; `environmentId` required |
 | `POST /projects/:id/security-scans` | `scan:run` | 202; `environmentId`, `includeSafeChecks` |
 | `GET /security-scans/:id` | `project:read` | Status and coverage |
-| `GET /projects/:id/findings` | `project:read` | Filter `environmentId`, `severity`, `status`, `ruleId`; sort `severity`, `detectedAt` |
+| `GET /projects/:id/findings` | `project:read` | `environmentId` required; filter `severity`, `status`, `ruleId`. At most 500, most severe first, with `truncated` |
 | `GET /security/findings/:id` | `project:read` | Full detail |
-| `PATCH /security/findings/:id` | `finding:update` | Status and note |
-| `GET /projects/:id/security-score` | `project:read` | Score, coverage and deductions |
+| `PATCH /security/findings/:id` | `finding:update` | Status and note; a note is required for an accepted risk or a false positive |
+| `GET /projects/:id/security-score` | `project:read` | Score, coverage, skipped rules with reasons, deductions; `environmentId` required |
 | `GET /environments/:id/api-specs` | `project:read` | |
-| `POST /environments/:id/api-specs` | `scan:run` | JSON or YAML, up to 2 MB |
+| `POST /environments/:id/api-specs` | `scan:run` | `{ "content": "..." }` with JSON or YAML text, up to 2 MB. OpenAPI 3.0 and 3.1; starts a scan |
 | `GET /projects/:id/threats/summary` | `project:read` | Threat and abuse totals, top clients (M6) |
 
 `includeSafeChecks` gives `409 TARGET_NOT_VERIFIED` without a verified target. `FIXED` cannot be set by hand; only a scan that ran the check can set it. Remote `$ref` links in uploaded files are never fetched.

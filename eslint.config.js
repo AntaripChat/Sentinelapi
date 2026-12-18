@@ -73,6 +73,8 @@ export default defineConfig(
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/require-await': 'off',
       '@typescript-eslint/no-implied-eval': 'off',
+      // expect.any() and friends are typed as any.
+      '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
   {

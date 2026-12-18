@@ -7,11 +7,15 @@ export const environmentTypeSchema = z.enum(ENVIRONMENT_TYPES);
 /** Raw events are never kept longer than this. An environment may choose less. */
 export const MAX_RAW_RETENTION_DAYS = 7;
 
+export const scanScheduleSchema = z.enum(['daily', 'off']);
+
 export const environmentSchema = z.object({
   id: idSchema,
   type: environmentTypeSchema,
   monitoringEnabled: z.boolean(),
   rawRetentionDays: z.int(),
+  scanSchedule: scanScheduleSchema,
+  securityScore: z.int().nullable(),
   lastSeenAt: timestampSchema.nullable(),
 });
 export type Environment = z.infer<typeof environmentSchema>;
@@ -41,6 +45,7 @@ export const updateProjectSchema = z.strictObject({
 });
 export const updateEnvironmentSchema = z.strictObject({
   monitoringEnabled: z.boolean().optional(),
+  scanSchedule: scanScheduleSchema.optional(),
   rawRetentionDays: z.int().min(1).max(MAX_RAW_RETENTION_DAYS).optional(),
 });
 

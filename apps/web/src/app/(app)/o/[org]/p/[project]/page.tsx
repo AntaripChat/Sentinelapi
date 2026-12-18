@@ -9,6 +9,7 @@ import { useCurrentOrganization, useCurrentProject } from '@/components/organiza
 import { ENVIRONMENT_LABEL, ErrorNotice, Loading, PageHeader } from '@/components/ui';
 import { alertsQuery } from '@/lib/alerts';
 import { useFilters } from '@/lib/hooks';
+import { scoreQuery } from '@/lib/security';
 import {
   formatCount,
   formatMs,
@@ -29,6 +30,7 @@ export default function ProjectOverviewPage() {
   const metrics = useQuery(metricsQuery(filter));
   const uptime = useQuery(uptimeQuery(org, environment.id, period));
   const alerts = useQuery(alertsQuery(org, project.id, ['OPEN', 'ACKNOWLEDGED']));
+  const score = useQuery(scoreQuery(org, project.id, environment.id));
   const current = health.data?.data.find((e) => e.environmentId === environment.id);
 
   return (
@@ -44,6 +46,22 @@ export default function ProjectOverviewPage() {
         metrics.data && (
           <div className="space-y-6">
             <SummaryTiles totals={metrics.data.totals} uptime={uptime.data} />
+            {score.data && (
+              <Link
+                href={`${base}/security?env=${environment.type.toLowerCase()}`}
+                className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-line bg-surface px-4 py-3 hover:border-muted"
+              >
+                <span className="text-sm text-muted">Security score</span>
+                <span>
+                  <span className="text-2xl font-semibold">{score.data.score ?? '–'}</span>
+                  <span className="text-sm text-muted">
+                    {score.data.score === null
+                      ? ' not assessed yet'
+                      : ` / 100 · ${score.data.checksRun} of ${score.data.checksTotal} checks ran`}
+                  </span>
+                </span>
+              </Link>
+            )}
             <RequestsChart data={metrics.data} />
           </div>
         )

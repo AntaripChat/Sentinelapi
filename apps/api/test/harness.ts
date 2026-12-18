@@ -70,7 +70,7 @@ export async function startApi({ bypassRowSecurity = false } = {}) {
         const body = pages.get(url);
         return body === undefined
           ? Promise.reject(new SafeHttpError('dns'))
-          : Promise.resolve({ status: 200, latencyMs: 1, body });
+          : Promise.resolve({ status: 200, latencyMs: 1, headers: {}, body });
       },
     },
   });

@@ -39,10 +39,17 @@ export default function ProjectSettingsPage() {
   const editable = may('project:write');
 
   const updateEnvironment = useMutation({
-    mutationFn: ({ id, rawRetentionDays }: { id: string; rawRetentionDays: number }) =>
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      rawRetentionDays?: number;
+      scanSchedule?: 'daily' | 'off';
+    }) =>
       api('PATCH', `/environments/${id}`, {
         org,
-        body: { rawRetentionDays },
+        body,
         schema: environmentSchema,
       }),
     onSuccess: reload,
@@ -85,6 +92,30 @@ export default function ProjectSettingsPage() {
         {project.environments.map((environment) => (
           <TargetSettings key={environment.id} environment={environment} />
         ))}
+      </Section>
+      <Section
+        title="Security scans"
+        description="A daily scan keeps findings up to date. Changes to your configuration start one anyway."
+      >
+        <div className="space-y-4">
+          {project.environments.map((environment) => (
+            <SelectField
+              key={environment.id}
+              label={ENVIRONMENT_LABEL[environment.type]}
+              disabled={!editable || updateEnvironment.isPending}
+              value={environment.scanSchedule}
+              onChange={(event) =>
+                updateEnvironment.mutate({
+                  id: environment.id,
+                  scanSchedule: event.target.value as 'daily' | 'off',
+                })
+              }
+            >
+              <option value="daily">Every day</option>
+              <option value="off">Only when started by hand</option>
+            </SelectField>
+          ))}
+        </div>
       </Section>
       <Section
         title="Data retention"

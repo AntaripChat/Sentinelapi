@@ -49,6 +49,12 @@ export const RULE_TEXT: Record<
     factor: 100,
   },
   LATENCY_P95: { label: 'Slow responses', threshold: 'P95 over (ms)', unit: 'ms', factor: 1 },
+  CRITICAL_FINDING: {
+    label: 'Critical security finding',
+    threshold: 'Open critical findings',
+    unit: 'findings',
+    factor: 1,
+  },
   VOLUME_CHANGE: {
     label: 'Traffic dropped',
     threshold: 'Below this share of normal (%)',

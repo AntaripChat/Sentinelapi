@@ -21,6 +21,8 @@ interface Tenant {
   alertId: string;
   channelId: string;
   targetUrl: string;
+  findingId: string;
+  scanId: string;
 }
 
 const RANGE = 'from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z';
@@ -211,6 +213,39 @@ const CASES: Record<string, Case> = {
     body: () => ({ data: PREFERENCES }),
     ok: 200,
   },
+  'GET /projects/:id/security-scans': {
+    path: (t) => `/projects/${t.projectId}/security-scans?environmentId=${t.environmentId}`,
+    ok: 200,
+  },
+  'POST /projects/:id/security-scans': {
+    path: (t) => `/projects/${t.projectId}/security-scans`,
+    body: (t) => ({ environmentId: t.environmentId }),
+    ok: 202,
+  },
+  'GET /security-scans/:id': { path: (t) => `/security-scans/${t.scanId}`, ok: 200 },
+  'GET /projects/:id/findings': {
+    path: (t) => `/projects/${t.projectId}/findings?environmentId=${t.environmentId}`,
+    ok: 200,
+  },
+  'GET /security/findings/:id': { path: (t) => `/security/findings/${t.findingId}`, ok: 200 },
+  'PATCH /security/findings/:id': {
+    path: (t) => `/security/findings/${t.findingId}`,
+    body: () => ({ status: 'ACKNOWLEDGED' }),
+    ok: 200,
+  },
+  'GET /projects/:id/security-score': {
+    path: (t) => `/projects/${t.projectId}/security-score?environmentId=${t.environmentId}`,
+    ok: 200,
+  },
+  'GET /environments/:id/api-specs': {
+    path: (t) => `/environments/${t.environmentId}/api-specs`,
+    ok: 200,
+  },
+  'POST /environments/:id/api-specs': {
+    path: (t) => `/environments/${t.environmentId}/api-specs`,
+    body: () => ({ content: 'openapi: 3.1.0\ninfo: { title: x }\npaths: {}' }),
+    ok: 201,
+  },
 };
 
 /** Routes that name another tenant's record outside the path. They answer 404 as well. */
@@ -288,6 +323,31 @@ async function createTenant(): Promise<Tenant> {
       dedupeKey: randomUUID(),
     },
   });
+  const scan = await systemDb.securityScan.create({
+    data: {
+      organizationId: org,
+      environmentId,
+      trigger: 'MANUAL',
+      engineVersion: '1.0.0',
+      status: 'COMPLETED',
+    },
+  });
+  const finding = await systemDb.securityFinding.create({
+    data: {
+      organizationId: org,
+      environmentId,
+      lastScanId: scan.id,
+      ruleId: 'SEC-004',
+      fingerprint: new Uint8Array(32).fill(1),
+      title: 'No rate limiting was observed',
+      severity: 'MEDIUM',
+      source: 'SDK_POSTURE',
+      description: 'd',
+      impact: 'i',
+      remediation: 'r',
+      evidence: {},
+    },
+  });
   return {
     org,
     name: organization.name,
@@ -302,6 +362,8 @@ async function createTenant(): Promise<Tenant> {
     alertId: alert.id,
     channelId: channel.id,
     targetUrl,
+    findingId: finding.id,
+    scanId: scan.id,
   };
 }
 
@@ -323,6 +385,9 @@ async function snapshot(t: Tenant): Promise<string> {
       systemDb.alert.findMany({ where, orderBy: { id: 'asc' } }),
       systemDb.notificationChannel.findMany({ where, orderBy: { id: 'asc' } }),
       systemDb.notificationPreference.findMany({ where }),
+      systemDb.securityFinding.findMany({ where, orderBy: { id: 'asc' } }),
+      systemDb.securityScan.findMany({ where, orderBy: { id: 'asc' } }),
+      systemDb.apiSpec.findMany({ where, orderBy: { id: 'asc' } }),
       systemDb.auditLog.count({ where }),
     ]),
   );
@@ -421,7 +486,7 @@ describe.each([
       if (hasForeignId) {
         expect(response.statusCode, name).toBe(404);
       } else {
-        for (const id of [b.projectId, b.alertId, b.channelId]) {
+        for (const id of [b.projectId, b.alertId, b.channelId, b.findingId]) {
           expect(response.body, name).not.toContain(id);
         }
       }

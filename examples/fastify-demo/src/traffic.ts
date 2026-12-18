@@ -9,6 +9,7 @@ const requests: [weight: number, method: string, path: string][] = [
   [10, 'POST', '/login'],
   [10, 'POST', '/orders'],
   [1, 'GET', '/old-page'],
+  [1, 'GET', '/debug/config'],
 ];
 const total = requests.reduce((sum, [weight]) => sum + weight, 0);
 
@@ -20,5 +21,9 @@ function pick() {
 console.log(`About ${perSecond} requests per second to ${base}. Stop with Ctrl+C.`);
 setInterval(() => {
   const [, method, path] = pick();
-  fetch(base + path, { method }).catch(() => undefined);
+  // Browsers on several sites, as far as CORS is concerned.
+  const origin = `https://site-${Math.floor(Math.random() * 5)}.example`;
+  const body = method === 'POST' ? JSON.stringify({ productId: '1', quantity: 1 }) : undefined;
+  const headers = { origin, ...(body && { 'content-type': 'application/json' }) };
+  fetch(base + path, { method, headers, ...(body && { body }) }).catch(() => undefined);
 }, 1000 / perSecond);

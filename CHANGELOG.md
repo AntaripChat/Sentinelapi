@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### M5: Security engine
+
+- 14 deterministic rules for headers, CORS, rate limiting, HTTPS, debug endpoints, error details, authentication, validation, cookies, documentation and inventory
+- Evidence from the plugin's configuration report, the OpenAPI document, real traffic, and up to five harmless requests to a verified host
+- Findings with evidence, impact and remediation; accept, mark as false positive, reopen; fixed automatically by the next scan
+- Security score with coverage and the reasons why checks did not run
+- Alert while a critical finding is open
+- Fix: data migrations now reach existing rows, which forced row-level security had hidden
+
 ### M4: Monitoring
 
 - `@sentinelapi/node`: Fastify plugin that reports route, status and duration, and stays out of the way when something fails

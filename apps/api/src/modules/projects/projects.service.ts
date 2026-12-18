@@ -228,6 +228,8 @@ const presentEnvironment = (row: Environment) => ({
   type: row.type,
   monitoringEnabled: row.monitoringEnabled,
   rawRetentionDays: row.rawRetentionDays,
+  scanSchedule: row.scanSchedule === 'off' ? ('off' as const) : ('daily' as const),
+  securityScore: row.securityScore,
   lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
 });
 

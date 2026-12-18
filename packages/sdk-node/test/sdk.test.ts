@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { gunzipSync } from 'node:zlib';
 import { ingestBatchSchema, ingestedEventSchema } from '@sentinelapi/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
+import fp from 'fastify-plugin';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SentinelAPI, type SentinelEvent, type SentinelOptions } from '../src/index.js';
 import { VERSION } from '../src/version.js';
@@ -273,4 +274,109 @@ describe('failures stay inside the SDK', () => {
 it('reports the version of its package', () => {
   const manifest = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
   expect((JSON.parse(manifest) as { version: string }).version).toBe(VERSION);
+});
+
+describe('configuration report', () => {
+  async function postureOf(build: (app: FastifyInstance) => void | Promise<void>) {
+    const reports: unknown[] = [];
+    const server = createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on('data', (chunk: Buffer) => chunks.push(chunk));
+      request.on('end', () => {
+        if (request.url?.endsWith('/posture'))
+          reports.push(JSON.parse(Buffer.concat(chunks).toString()));
+        response.writeHead(202).end('{}');
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    cleanup.push(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    const endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval'] });
+    const app = Fastify();
+    cleanup.push(() => app.close());
+    await app.register(SentinelAPI({ apiKey: 'k', endpoint, environment: 'production' }));
+    await build(app);
+    await app.ready();
+    await app.inject({ url: '/debug/config' });
+    await app.inject({
+      method: 'POST',
+      url: '/orders',
+      headers: { authorization: 'Bearer secret-token' },
+      payload: { a: 1 },
+    });
+    await app.inject({
+      url: '/login',
+      headers: { origin: 'https://a.example', cookie: 'sid=secret-cookie' },
+    });
+    await app.inject({ url: '/login', headers: { origin: 'https://b.example' } });
+    await app.inject({ url: '/login', headers: { origin: 'https://c.example' } });
+    await vi.advanceTimersByTimeAsync(31_000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+    return reports[0] as { posture: Record<string, unknown> };
+  }
+
+  it('describes routes, headers, CORS and cookies, and nothing else', async () => {
+    const { posture } = await postureOf((app) => {
+      app.get('/debug/config', () => ({ ok: true }));
+      app.post('/orders', () => ({ ok: true }));
+      app.post('/validated', { schema: { body: { type: 'object' } } }, () => ({ ok: true }));
+      app.get('/login', (request, reply) =>
+        reply
+          .header('x-powered-by', 'Express')
+          .header('access-control-allow-origin', request.headers.origin ?? '')
+          .header('access-control-allow-credentials', 'true')
+          .header('set-cookie', 'session=planted-value; Path=/; SameSite=Lax')
+          .send('ok'),
+      );
+    });
+    expect(posture).toMatchObject({
+      plugins: [],
+      routes: expect.arrayContaining([
+        {
+          method: 'GET',
+          url: '/debug/config',
+          hasBodySchema: false,
+          hasQuerySchema: false,
+          anonymousSuccess: true,
+        },
+        {
+          method: 'POST',
+          url: '/orders',
+          hasBodySchema: false,
+          hasQuerySchema: false,
+          anonymousSuccess: false,
+        },
+        {
+          method: 'POST',
+          url: '/validated',
+          hasBodySchema: true,
+          hasQuerySchema: false,
+          anonymousSuccess: false,
+        },
+      ]),
+      responses: {
+        sampled: 5,
+        headerCounts: { 'x-powered-by': 3, 'access-control-allow-origin': 3 },
+        cors: { wildcard: false, credentials: true, echoedOrigins: 3 },
+        cookies: { total: 3, withoutSecure: 3, withoutHttpOnly: 3, withoutSameSite: 0 },
+      },
+    });
+    const text = JSON.stringify(posture);
+    for (const secret of ['planted', 'secret', 'session', 'Express', 'a.example']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it('finds security plugins by name', async () => {
+    const { posture } = await postureOf(async (app) => {
+      await app.register(
+        fp((_instance, _options, done) => done(), { name: '@fastify/rate-limit' }),
+      );
+    });
+    expect(posture.plugins).toEqual(['@fastify/rate-limit']);
+  });
 });

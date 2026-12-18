@@ -14,6 +14,8 @@ export const setTargetSchema = z.strictObject({
     .default('/health'),
   checkIntervalSeconds: z.literal(CHECK_INTERVALS_SECONDS).default(60),
   uptimeEnabled: z.boolean().default(true),
+  /** Lets security scans send up to five harmless requests. */
+  safeChecksEnabled: z.boolean().default(true),
 });
 
 export const targetSchema = z.object({
@@ -21,6 +23,7 @@ export const targetSchema = z.object({
   healthPath: z.string(),
   checkIntervalSeconds: z.int(),
   uptimeEnabled: z.boolean(),
+  safeChecksEnabled: z.boolean(),
   verifiedAt: timestampSchema.nullable(),
   /** What to publish to prove control of the host. */
   verification: z.object({

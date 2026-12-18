@@ -78,6 +78,7 @@ const present = (target: MonitoredTarget) => ({
   healthPath: target.healthPath,
   checkIntervalSeconds: target.checkIntervalSeconds,
   uptimeEnabled: target.uptimeEnabled,
+  safeChecksEnabled: target.safeChecksEnabled,
   verifiedAt: target.verifiedAt?.toISOString() ?? null,
   verification: instructions(target),
 });

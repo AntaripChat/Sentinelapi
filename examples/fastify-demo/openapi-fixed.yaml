@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: Demo shop
+  version: 1.0.0
+security: [{ bearer: [] }]
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties: { email: { type: string }, password: { type: string } }
+    Order:
+      type: object
+      additionalProperties: false
+      required: [productId, quantity]
+      properties: { productId: { type: string }, quantity: { type: integer } }
+paths:
+  /health:
+    get: { security: [], responses: { '200': { description: OK } } }
+  /products:
+    get: { security: [], responses: { '200': { description: OK } } }
+  /products/{id}:
+    get:
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+  /login:
+    post:
+      security: []
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/Credentials' } } }
+      responses: { '200': { description: OK } }
+  /orders:
+    post:
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } }
+      responses: { '200': { description: OK } }

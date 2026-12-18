@@ -67,6 +67,8 @@ export interface SafeHttpOptions {
 export interface SafeResponse {
   status: number;
   latencyMs: number;
+  /** Lower-case names. Repeated headers are joined with ", ". */
+  headers: Record<string, string>;
   /** At most 64 KB. */
   body: string;
 }
@@ -117,8 +119,17 @@ export function createSafeHttpClient(options: SafeHttpOptions) {
       await checkedAddress(parse(input));
     },
 
-    /** A GET request without credentials. Redirects are reported and never followed. */
-    async get(input: string): Promise<SafeResponse> {
+    /**
+     * A GET or OPTIONS request without credentials. Redirects are reported and never followed.
+     * Extra headers are for the CORS check only.
+     */
+    async get(
+      input: string,
+      {
+        method = 'GET',
+        headers = {},
+      }: { method?: 'GET' | 'OPTIONS'; headers?: Record<string, string> } = {},
+    ): Promise<SafeResponse> {
       const url = parse(input);
       const signal = AbortSignal.timeout(timeoutMs);
       const target = await Promise.race([
@@ -134,10 +145,10 @@ export function createSafeHttpClient(options: SafeHttpOptions) {
           send(
             url,
             {
-              method: 'GET',
+              method,
               signal,
               agent: false,
-              headers: { 'user-agent': 'SentinelAPI-Monitor/1.0', accept: '*/*' },
+              headers: { ...headers, 'user-agent': 'SentinelAPI-Monitor/1.0', accept: '*/*' },
               // Uses the checked address. The name stays in the URL for Host and TLS.
               lookup: (_hostname, lookupOptions, callback) => {
                 if (lookupOptions.all) callback(null, [target]);
@@ -158,7 +169,13 @@ export function createSafeHttpClient(options: SafeHttpOptions) {
           if (size >= MAX_BODY_BYTES) break; // Leaving the loop closes the connection.
         }
         const body = Buffer.concat(chunks).subarray(0, MAX_BODY_BYTES).toString('utf8');
-        return { status: response.statusCode ?? 0, latencyMs, body };
+        const responseHeaders = Object.fromEntries(
+          Object.entries(response.headers).map(([name, value]) => [
+            name,
+            [value ?? ''].flat().join(', '),
+          ]),
+        );
+        return { status: response.statusCode ?? 0, latencyMs, headers: responseHeaders, body };
       } catch (error) {
         if (signal.aborted) throw new SafeHttpError('timeout');
         const code = error instanceof Error && 'code' in error ? String(error.code) : '';

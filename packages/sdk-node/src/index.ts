@@ -2,6 +2,7 @@ import type { FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastif
 import fp from 'fastify-plugin';
 import { categorize, safeCorrelationId, type ErrorCategory, type SentinelEvent } from './event.js';
 import { resolveOptions, type SentinelOptions } from './options.js';
+import { Posture } from './posture.js';
 import { Reporter } from './reporter.js';
 
 export type { ErrorCategory, SentinelEvent, SentinelOptions };
@@ -10,6 +11,10 @@ const SHUTDOWN_MS = 2_000;
 /** Sent for a request whose caller went away. No client ever sees this status. */
 const ABORTED_STATUS = 499;
 const MAX_ROUTE_LENGTH = 300;
+/** A report waits for some answers to look at, then is checked for changes every minute. */
+const FIRST_REPORT_MS = 30_000;
+const REPORT_CHECK_MS = 60_000;
+const REPORT_AT_LEAST_EVERY_MS = 24 * 3_600_000;
 
 /**
  * Creates the Fastify plugin:
@@ -45,6 +50,25 @@ export function SentinelAPI(options: SentinelOptions): FastifyPluginCallback {
     const { ignoreRoutes, beforeSend } = settings;
     const reporter = new Reporter(settings, report);
     const recorded = new WeakSet<FastifyRequest>();
+    const posture = settings.posture ? new Posture() : null;
+    let reportTimer: NodeJS.Timeout | undefined;
+    let lastSignature = '';
+    let lastReportAt = 0;
+    const reportPosture = async () => {
+      if (!posture) return;
+      const signature = posture.signature();
+      const due = Date.now() - lastReportAt > REPORT_AT_LEAST_EVERY_MS;
+      if (signature === lastSignature && !due) return;
+      if (await reporter.sendPosture(posture.report())) {
+        lastSignature = signature;
+        lastReportAt = Date.now();
+      }
+    };
+    const guarded = () => {
+      reportPosture().catch((error: unknown) => {
+        report(error instanceof Error ? error : new Error('could not send a report'));
+      });
+    };
 
     const record = (
       request: FastifyRequest,
@@ -77,7 +101,20 @@ export function SentinelAPI(options: SentinelOptions): FastifyPluginCallback {
 
     app.addHook('onResponse', (request: FastifyRequest, reply: FastifyReply, next) => {
       record(request, reply.elapsedTime, reply.statusCode, categorize(reply.statusCode));
+      try {
+        // Headers are final here, including cookies that other plugins added while sending.
+        posture?.observe(request, reply);
+      } catch (error) {
+        report(error instanceof Error ? error : new Error('could not observe a response'));
+      }
       next();
+    });
+    app.addHook('onRoute', (route) => {
+      try {
+        posture?.addRoute(route);
+      } catch (error) {
+        report(error instanceof Error ? error : new Error('could not read a route'));
+      }
     });
     const startedAt = new WeakMap<FastifyRequest, number>();
     app.addHook('onRequest', (request, _reply, next) => {
@@ -96,9 +133,20 @@ export function SentinelAPI(options: SentinelOptions): FastifyPluginCallback {
     });
     app.addHook('onReady', (next) => {
       reporter.start();
+      if (posture) {
+        posture.findPlugins((name) => app.hasPlugin(name));
+        reportTimer = setTimeout(() => {
+          guarded();
+          reportTimer = setInterval(guarded, REPORT_CHECK_MS);
+          reportTimer.unref();
+        }, FIRST_REPORT_MS);
+        reportTimer.unref();
+      }
       next();
     });
     app.addHook('onClose', (_instance, next) => {
+      clearTimeout(reportTimer);
+      clearInterval(reportTimer);
       reporter.stop(SHUTDOWN_MS).then(
         () => next(),
         () => next(),

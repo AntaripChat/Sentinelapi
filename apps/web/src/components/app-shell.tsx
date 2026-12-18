@@ -116,6 +116,9 @@ function Navigation({ organization }: { organization: Organization | undefined }
             <NavLink href={`${base}/p/${projectSlug}/endpoints`} keepFilters>
               Endpoints
             </NavLink>
+            <NavLink href={`${base}/p/${projectSlug}/security`} keepFilters>
+              Security
+            </NavLink>
             <NavLink href={`${base}/p/${projectSlug}/alerts`}>Alerts</NavLink>
             <NavLink href={`${base}/p/${projectSlug}/api-keys`}>API keys</NavLink>
             <NavLink href={`${base}/p/${projectSlug}/settings`}>Project settings</NavLink>

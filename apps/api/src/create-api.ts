@@ -23,6 +23,11 @@ import {
   createProjectsService,
   projectRoutes,
 } from './modules/projects/index.js';
+import {
+  createScanQueue,
+  createSecurityService,
+  securityRoutes,
+} from './modules/security/index.js';
 import { createUptimeService, uptimeRoutes, uptimeSince } from './modules/uptime/index.js';
 import { buildApp } from './platform/build-app.js';
 import type { ApiConfig } from './platform/config.js';
@@ -117,6 +122,8 @@ export async function createApi(config: ApiConfig, overrides: ApiOverrides = {})
   const uptime = createUptimeService({ db, http, limiter, now });
   const alerts = createAlertsService({ db, now });
   const notifications = createNotificationsService({ db, email, limiter, now });
+  const scanQueue = createScanQueue(queueRedis, app.log);
+  const security = createSecurityService({ db, scans: scanQueue, limiter, now });
 
   await app.register(cookie);
   const prefix = '/api/v1';
@@ -131,9 +138,11 @@ export async function createApi(config: ApiConfig, overrides: ApiOverrides = {})
   await app.register(uptimeRoutes, { prefix, service: uptime });
   await app.register(alertRoutes, { prefix, service: alerts });
   await app.register(notificationRoutes, { prefix, service: notifications });
+  await app.register(securityRoutes, { prefix, service: security });
 
   app.addHook('onClose', async () => {
     await emailQueue.close();
+    await scanQueue.close();
     queueRedis.disconnect();
     cacheRedis.disconnect();
     await db.$disconnect();

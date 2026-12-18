@@ -175,8 +175,10 @@ describe('downtime', () => {
     assertAllowed: () => Promise.resolve(),
     get: answer,
   });
-  const up = target(() => Promise.resolve({ status: 200, latencyMs: 5, body: '' }));
-  const unavailable = target(() => Promise.resolve({ status: 503, latencyMs: 5, body: '' }));
+  const up = target(() => Promise.resolve({ status: 200, latencyMs: 5, headers: {}, body: '' }));
+  const unavailable = target(() =>
+    Promise.resolve({ status: 503, latencyMs: 5, headers: {}, body: '' }),
+  );
   const gone = target(() => Promise.reject(new SafeHttpError('connection')));
   const check = async (http: SafeHttpClient) => {
     await checkTarget(appDb, http, { organizationId: org, environmentId }, new Date(clock));

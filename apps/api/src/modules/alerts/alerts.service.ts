@@ -1,5 +1,6 @@
 import {
   findRuleProblem,
+  RULE_CATEGORY,
   ruleTypeSchema,
   type alertsQuerySchema,
   type createAlertRuleSchema,
@@ -94,7 +95,7 @@ export function createAlertsService({ db, now }: { db: PrismaClient; now: () => 
         const rule = await tx.alertRule.create({
           data: {
             ...fields,
-            category: 'HEALTH',
+            category: RULE_CATEGORY[input.type],
             organizationId: context.organizationId,
             createdById: context.userId,
           },
@@ -235,7 +236,7 @@ export async function openHealthAlerts(tx: TenantTransaction, environmentIds: st
   const alerts = await tx.alert.findMany({
     where: {
       environmentId: { in: environmentIds },
-      category: 'HEALTH',
+      category: { in: ['HEALTH', 'SECURITY'] },
       status: { not: 'RESOLVED' },
     },
     select: { environmentId: true, alertRule: { select: { type: true } } },

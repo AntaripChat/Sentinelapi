@@ -9,6 +9,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
     "@sentinelapi/node": "workspace:*",
     "fastify": "^5.12.10"
   },

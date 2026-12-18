@@ -9,3 +9,4 @@ export * from './ingestion.js';
 export * from './alerts.js';
 export * from './monitoring.js';
 export * from './uptime.js';
+export * from './security.js';

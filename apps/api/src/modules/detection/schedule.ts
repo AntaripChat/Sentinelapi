@@ -1,9 +1,10 @@
-import type { PrismaClient } from '@sentinelapi/database';
+import { TenantScope, withTenant, type PrismaClient } from '@sentinelapi/database';
 import type { EnvironmentRef, SystemDatabase } from '@sentinelapi/database/system';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Redis } from 'ioredis';
 import { createQueue, createWorker } from '../../platform/jobs.js';
 import type { SafeHttpClient } from '../../platform/safe-http.js';
+import { createScan, type ScanQueue } from '../security/index.js';
 import { checkTarget, repeatVerification } from '../uptime/index.js';
 import { evaluateEnvironment } from './evaluate.js';
 
@@ -15,6 +16,7 @@ interface Options {
   log: FastifyBaseLogger;
   appUrl: string;
   notify: (organizationId: string, notificationIds: string[]) => Promise<void>;
+  scans: ScanQueue;
 }
 
 type CheckJob = EnvironmentRef & { at: string };
@@ -24,7 +26,7 @@ const jobId = ({ environmentId }: EnvironmentRef, at: Date) => `${environmentId}
 
 /** Turns "every minute" into one small job per environment, so slow ones do not hold up others. */
 export function startChecks(options: Options) {
-  const { db, systemDb, http, redis, log, appUrl, notify } = options;
+  const { db, systemDb, http, redis, log, appUrl, notify, scans } = options;
   const uptimeQueue = createQueue<CheckJob>('uptime', { redis, log });
   const detectQueue = createQueue<CheckJob>('detect', { redis, log });
 
@@ -80,6 +82,21 @@ export function startChecks(options: Options) {
           const before = new Date(now.getTime() - 60_000);
           for (const { organizationId, ids } of await systemDb.listWaitingNotifications(before)) {
             await notify(organizationId, ids);
+          }
+        },
+      },
+      'scheduled-scans': {
+        pattern: '0 4 * * *',
+        run: async () => {
+          for (const ref of await systemDb.listEnvironmentsToScan(new Date())) {
+            const scan = await withTenant(db, TenantScope.forJob(ref.organizationId), (tx) =>
+              createScan(tx, ref, 'SCHEDULED', null),
+            );
+            await scans.add({
+              organizationId: ref.organizationId,
+              scanId: scan.id,
+              includeSafeChecks: ref.safeChecks,
+            });
           }
         },
       },

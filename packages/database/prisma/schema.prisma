@@ -313,7 +313,7 @@ model Environment {
   type              EnvironmentType
   monitoringEnabled Boolean         @default(true)
   rawRetentionDays  Int             @default(7) @db.SmallInt // 1..7, may only shorten the platform maximum
-  scanSchedule      String?         @db.VarChar(60) // cron expression; null = manual only
+  scanSchedule      String          @default("daily") @db.VarChar(60) // "daily" or "off"
   securityScore     Int?            @db.SmallInt // null = not assessed yet
   scoreVersion      Int?            @db.SmallInt
   lastSeenAt        DateTime?       @db.Timestamptz(3) // last SDK batch or heartbeat
@@ -447,7 +447,7 @@ model MonitoredTarget {
   healthPath           String              @default("/health") @db.VarChar(200)
   checkIntervalSeconds Int                 @default(60)
   uptimeEnabled        Boolean             @default(false)
-  safeChecksEnabled    Boolean             @default(false)
+  safeChecksEnabled    Boolean             @default(true)
   verificationToken    String              @db.VarChar(64)
   verificationMethod   VerificationMethod?
   verifiedAt           DateTime?           @db.Timestamptz(3)

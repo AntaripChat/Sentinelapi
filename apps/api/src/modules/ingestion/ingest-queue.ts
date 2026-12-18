@@ -1,4 +1,4 @@
-import type { IngestedEvent } from '@sentinelapi/shared';
+import type { IngestedEvent, PostureReport } from '@sentinelapi/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Redis } from 'ioredis';
 import { AppError } from '../../platform/errors.js';
@@ -19,8 +19,17 @@ export interface IngestJob {
   events: IngestedEvent[];
 }
 
+/** A configuration report of the SDK, see packages/sdk-node/src/posture.ts. */
+export interface PostureJob {
+  organizationId: string;
+  environmentId: string;
+  receivedAt: string;
+  posture: PostureReport;
+}
+
 export interface IngestQueue {
   add(job: IngestJob): Promise<void>;
+  addPosture(job: PostureJob): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -33,7 +42,7 @@ export function createIngestQueue(
   log: FastifyBaseLogger,
   maxDepth: number,
 ): IngestQueue {
-  const queue = createQueue<IngestJob>(INGEST_QUEUE, { redis, log });
+  const queue = createQueue<IngestJob | PostureJob>(INGEST_QUEUE, { redis, log });
   let full = false;
   let checkedAt = 0;
 
@@ -58,6 +67,19 @@ export function createIngestQueue(
       } catch (error) {
         if (error instanceof AppError) throw error;
         log.error({ err: error }, 'could not queue a batch');
+        throw overloaded();
+      }
+    },
+    async addPosture(job) {
+      try {
+        await queue.add('posture', job, {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2_000 },
+          removeOnComplete: true,
+          removeOnFail: { count: 100 },
+        });
+      } catch (error) {
+        log.error({ err: error }, 'could not queue a configuration report');
         throw overloaded();
       }
     },

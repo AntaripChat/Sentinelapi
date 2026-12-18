@@ -85,6 +85,8 @@ This is the largest milestone, so it has three parts:
 
 **Done when** every rule has tests for "found", "not found" and "cannot tell"; the demo app's deliberate weaknesses are all found; a corrected version of it gives no findings above Informational; and fixing one closes its finding on the next scan.
 
+**Status: done on 18 December 2026.** The demo started with 13 findings (score 67, 11 of 14 checks run); after the fixes, two Informational ones remained and the score was 100. Rules SEC-001, SEC-005 and SEC-012 need HTTPS or production, so the local demo cannot show them; tests cover them.
+
 ## 12.7 M6: Threat detection (MVP complete)
 
 - Threat and abuse rules, optional client and consumer tracking, rule editor

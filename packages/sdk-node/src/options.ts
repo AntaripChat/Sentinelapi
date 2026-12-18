@@ -15,6 +15,11 @@ export interface SentinelOptions {
   maxBatchSize?: number;
   /** Beyond this, the oldest events are dropped and counted. Default: 10000 */
   maxBufferSize?: number;
+  /**
+   * Reports configuration facts: routes, security header names, cookie flags. Used for security
+   * findings. Default: true
+   */
+  posture?: boolean;
   /** Route patterns that are never reported, such as "/health". Default: none */
   ignoreRoutes?: readonly string[];
   /** Last chance to change an event, or to drop it by returning null. */
@@ -25,6 +30,8 @@ export interface SentinelOptions {
 
 export interface Settings {
   url: string;
+  postureUrl: string;
+  posture: boolean;
   apiKey: string;
   environment: SentinelOptions['environment'];
   flushIntervalMs: number;
@@ -55,6 +62,8 @@ export function resolveOptions(options: SentinelOptions): Settings {
   }
   return {
     url: new URL('/api/v1/ingestion/events', endpoint).href,
+    postureUrl: new URL('/api/v1/ingestion/posture', endpoint).href,
+    posture: options.posture !== false,
     apiKey,
     environment,
     flushIntervalMs: between(options.flushIntervalMs, 5_000, 100, 60_000),

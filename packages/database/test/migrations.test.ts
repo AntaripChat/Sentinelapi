@@ -176,3 +176,31 @@ describe('event partitions', () => {
     ).not.toThrow();
   });
 });
+
+describe('data migrations', () => {
+  /**
+   * Row-level security is forced, so a migration that reads or changes rows of a tenant table sees
+   * none, and does nothing without an error. It has to lift the forced mode for that table first.
+   */
+  it('lift forced row-level security before they touch tenant rows', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const folder = new URL('../prisma/migrations/', import.meta.url);
+    const dataChange =
+      /^\s*(UPDATE\s+"(\w+)"|DELETE\s+FROM\s+"(\w+)"|INSERT\s+INTO\s+"(\w+)"[^;]*\bSELECT\b)/gim;
+    const problems: string[] = [];
+    for (const name of readdirSync(folder)
+      .filter((entry) => /^\d{14}_/.test(entry))
+      .sort()) {
+      // Written before this rule existed, and repaired by a later migration.
+      if (name === '20261219000000_monitoring') continue;
+      const sql = readFileSync(new URL(`${name}/migration.sql`, folder), 'utf8');
+      for (const match of sql.matchAll(dataChange)) {
+        const table = match[2] ?? match[3] ?? match[4];
+        if (table && !sql.includes(`ALTER TABLE "${table}" NO FORCE ROW LEVEL SECURITY`)) {
+          problems.push(`${name}: ${table}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});

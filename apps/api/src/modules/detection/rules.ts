@@ -158,9 +158,40 @@ async function hasHistoryBefore(tx: TenantTransaction, environmentId: string, da
   return row !== null;
 }
 
+/** Open critical findings. The alert lists them, and closes when none is left. */
+const criticalFinding: Evaluator = async ({ tx, environmentId }) => {
+  const findings = await tx.securityFinding.findMany({
+    where: { environmentId, severity: 'CRITICAL', status: { in: ['OPEN', 'ACKNOWLEDGED'] } },
+    select: {
+      id: true,
+      title: true,
+      affectedConfig: true,
+      endpoint: { select: { method: true, route: true } },
+    },
+    orderBy: { detectedAt: 'asc' },
+    take: 20,
+  });
+  const where = (f: (typeof findings)[number]) =>
+    f.endpoint
+      ? ` on ${f.endpoint.method} ${f.endpoint.route}`
+      : f.affectedConfig
+        ? ` (${f.affectedConfig})`
+        : '';
+  return {
+    state: findings.length > 0 ? 'breached' : 'normal',
+    reason:
+      findings.length > 0
+        ? `${findings.length} critical security finding${findings.length > 1 ? 's are' : ' is'} open: ${findings.map((f) => `${f.title}${where(f)}`).join('; ')}.`
+        : 'No critical security finding is open.',
+    evidence: { findings: findings.map((f) => f.id) },
+    checksToRecover: 1,
+  };
+};
+
 export const EVALUATORS: Partial<Record<AlertRule['type'], Evaluator>> = {
   DOWNTIME: downtime,
   ERROR_RATE: errorRate,
   LATENCY_P95: latency,
   VOLUME_CHANGE: volumeChange,
+  CRITICAL_FINDING: criticalFinding,
 };

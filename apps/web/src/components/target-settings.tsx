@@ -19,6 +19,7 @@ const formSchema = z.object({
   baseUrl: setTargetSchema.shape.baseUrl,
   healthPath: z.string().regex(/^\/[\w\-./~%]*$/, 'Start with "/" and leave out query strings'),
   checkIntervalSeconds: z.coerce.number<string>(),
+  safeChecksEnabled: z.boolean(),
 });
 
 function Verification({
@@ -131,6 +132,7 @@ export function TargetSettings({ environment }: { environment: Environment }) {
               baseUrl: target?.baseUrl ?? '',
               healthPath: target?.healthPath ?? '/health',
               checkIntervalSeconds: String(target?.checkIntervalSeconds ?? 60),
+              safeChecksEnabled: target?.safeChecksEnabled ?? true,
             }}
             submitLabel="Save"
             onSubmit={async (body) => {
@@ -159,6 +161,13 @@ export function TargetSettings({ environment }: { environment: Environment }) {
                     </option>
                   ))}
                 </SelectField>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1" {...register('safeChecksEnabled')} />
+                  <span>
+                    Daily security scans may send up to five harmless requests to this host: no
+                    credentials, no data, nothing that changes anything.
+                  </span>
+                </label>
               </>
             )}
           </Form>

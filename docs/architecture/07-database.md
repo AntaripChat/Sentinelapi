@@ -199,6 +199,7 @@ GRANT EXECUTE ON FUNCTION create_event_partition(date), drop_event_partition(dat
 Notes:
 
 - The partition functions run with the owner's rights but can only be called by `sentinel_system`. The app role never gets permission to change tables.
+- **Data changes in a migration must lift forced row-level security** for each table they touch (`ALTER TABLE ... NO FORCE ROW LEVEL SECURITY`) and force it again at the end. Otherwise the owner sees no rows, and the change silently does nothing. This happened once, in the M4 migration that added default alert rules; the M5 migration repairs it, and a test now fails on any data change without the lift.
 - A daily job creates partitions seven days ahead. An operator alert fires if tomorrow's partition is missing.
 - Inside a tenant, `packages/database/src/tenant-filter.ts` adds the organization to every query as well. It reads the column list from the generated schema, so new tables are covered automatically.
 - A test lists every table with an `organizationId` column and fails if one has no policy, so a table added later cannot be forgotten.
@@ -524,7 +525,7 @@ model Environment {
   type              EnvironmentType
   monitoringEnabled Boolean         @default(true)
   rawRetentionDays  Int             @default(7) @db.SmallInt // 1..7, may only shorten the platform maximum
-  scanSchedule      String?         @db.VarChar(60) // cron expression; null = manual only
+  scanSchedule      String          @default("daily") @db.VarChar(60) // "daily" or "off"
   securityScore     Int?            @db.SmallInt // null = not assessed yet
   scoreVersion      Int?            @db.SmallInt
   lastSeenAt        DateTime?       @db.Timestamptz(3) // last SDK batch or heartbeat
@@ -658,7 +659,7 @@ model MonitoredTarget {
   healthPath           String              @default("/health") @db.VarChar(200)
   checkIntervalSeconds Int                 @default(60)
   uptimeEnabled        Boolean             @default(false)
-  safeChecksEnabled    Boolean             @default(false)
+  safeChecksEnabled    Boolean             @default(true)
   verificationToken    String              @db.VarChar(64)
   verificationMethod   VerificationMethod?
   verifiedAt           DateTime?           @db.Timestamptz(3)

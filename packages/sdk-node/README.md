@@ -26,6 +26,8 @@ For each request: method, route pattern (`/users/:id`), status code, duration, t
 
 A request ID is sent only if it has at most 64 letters, digits, `-` or `_`.
 
+**Configuration report** (for the security checks): route patterns, whether a route has a body or query schema, whether it ever answered a request without credentials, names of security plugins such as `@fastify/helmet`, how often security headers appear, and CORS and cookie flags. No header values, cookie names or origins. Sent 30 seconds after start and when something changes. Turn it off with `posture: false`.
+
 ## Options
 
 | Option | Default | Meaning |
@@ -34,6 +36,7 @@ A request ID is sent only if it has at most 64 letters, digits, `-` or `_`.
 | `flushIntervalMs` | `5000` | Longest wait before sending |
 | `maxBatchSize` | `500` | Events per request |
 | `maxBufferSize` | `10000` | Beyond this, the oldest events are dropped and counted |
+| `posture` | `true` | Send a configuration report for the security checks |
 | `ignoreRoutes` | `[]` | Route patterns that are never reported |
 | `beforeSend` | none | Change an event, or drop it by returning `null` |
 | `onError` | logs a warning | Told about problems of the SDK itself |

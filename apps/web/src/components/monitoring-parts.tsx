@@ -14,29 +14,36 @@ import { EmptyState, ENVIRONMENT_LABEL, formatDate } from './ui';
 
 const SELECT = 'rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm';
 
-/** `onlyPeriod` is for pages whose content already belongs to one environment. */
+/**
+ * `onlyPeriod` is for pages whose content already belongs to one environment, `onlyEnvironment`
+ * for pages that do not depend on a period.
+ */
 export function FilterBar({
   project,
   onlyPeriod = false,
+  onlyEnvironment = false,
 }: {
   project: Project;
   onlyPeriod?: boolean;
+  onlyEnvironment?: boolean;
 }) {
   const { environment, period, set } = useFilters(project);
   return (
     <div className="flex flex-wrap gap-3">
-      <select
-        aria-label="Period"
-        className={SELECT}
-        value={period}
-        onChange={(event) => set({ range: event.target.value as Period })}
-      >
-        {Object.entries(PERIODS).map(([value, { label }]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+      {!onlyEnvironment && (
+        <select
+          aria-label="Period"
+          className={SELECT}
+          value={period}
+          onChange={(event) => set({ range: event.target.value as Period })}
+        >
+          {Object.entries(PERIODS).map(([value, { label }]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      )}
       {!onlyPeriod && (
         <select
           aria-label="Environment"
